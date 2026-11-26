@@ -443,6 +443,7 @@ module "ecs" {
           # 128 MiB is per layer, so the two layers in layers.toml hold 256 MiB of the task memory
           { name = "GEOPLUMB_CACHE_BYTES", value = "134217728" },
           { name = "GEOPLUMB_DISK_CACHE", value = "/cache" },
+          { name = "GEOPLUMB_EXPORT_DIR", value = "/exports" },
         ]
         efs_volumes = var.enable_efs ? { geoplumb-cache = local.efs_volumes["geoplumb-cache"] } : {}
         mount_points = var.enable_efs ? [
