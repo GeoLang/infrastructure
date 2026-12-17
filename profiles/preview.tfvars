@@ -147,6 +147,11 @@ ptolemy_limits = {
   PTOLEMY_MAX_MEMBERS_PER_PROJECT           = 50
   PTOLEMY_MAX_STATE_KEYS_PER_PROJECT        = 20
 }
+agora_limits = {
+  AGORA_MAX_ATTACHMENT_MEGABYTES_PER_USER = 200
+  AGORA_MAX_ATTACHMENTS_PER_USER          = 200
+  AGORA_MAX_DOCUMENTS_PER_USER            = 100
+}
 tiletopia_limits = {
   TILETOPIA_MAX_USERS                    = 500
   TILETOPIA_SIGNUPS_PER_HOUR             = 30

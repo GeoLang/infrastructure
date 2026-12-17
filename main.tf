@@ -496,6 +496,7 @@ module "ecs" {
           ],
           var.enable_ptolemy ? [{ name = "PTOLEMY_URL", value = "http://ptolemy.${local.sd_suffix}:3000" }] : [],
           var.enable_geoplumb ? [{ name = "GEOPLUMB_URL", value = "http://geoplumb.${local.sd_suffix}:3000" }] : [],
+          [for name, value in var.agora_limits : { name = name, value = tostring(value) } if value > 0],
         )
         secrets = concat(
           contains(keys(local.runtime_secret_arns), "agora_database_url") ? [{ name = "DATABASE_URL", valueFrom = local.runtime_secret_arns["agora_database_url"] }] : [],

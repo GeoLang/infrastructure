@@ -351,6 +351,17 @@ variable "ptolemy_limits" {
   }
 }
 
+variable "agora_limits" {
+  description = "Numeric AGORA_MAX_* per-user quotas passed to agora by name, whole numbers, 0 or a missing key means no limit"
+  type        = map(number)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for name, value in var.agora_limits : startswith(name, "AGORA_MAX_") && value >= 0 && floor(value) == value])
+    error_message = "agora_limits keys must start with AGORA_MAX_ and values must be whole numbers, 0 or more."
+  }
+}
+
 variable "tiletopia_limits" {
   description = "Numeric TILETOPIA_* signup and login limits passed to tiletopia by name, whole numbers, a missing key keeps tiletopia's default"
   type        = map(number)
