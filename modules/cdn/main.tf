@@ -250,8 +250,7 @@ resource "aws_cloudfront_distribution" "main" {
 
     # Never cache here. This behavior catches the authenticated API and the
     # frontend shell, and a non-zero max_ttl lets an origin Cache-Control keep
-    # serving a revoked token's response for that long. Public immutable content
-    # gets its aggressive TTLs from the ordered behaviors below.
+    # serving a revoked token's response for that long.
     min_ttl     = 0
     default_ttl = 0
     max_ttl     = 0
@@ -347,7 +346,9 @@ resource "aws_cloudfront_distribution" "main" {
     max_ttl     = 0
   }
 
-  # 3D Tiles, cache aggressively (immutable content-addressed tiles).
+  # 3D Tiles. A re-tile writes new content under the same paths, so CloudFront
+  # keeps a response only for as long as tiletopia's Cache-Control allows, and a
+  # response without one is not kept.
   # No credential is forwarded here or on terrain below on purpose: both map to
   # reads tiletopia serves anonymously (is_public_read in its auth.rs), so the
   # response is identical for every caller. If tile reads ever become per-user,
@@ -370,8 +371,8 @@ resource "aws_cloudfront_distribution" "main" {
       cookies { forward = "none" }
     }
 
-    min_ttl     = 86400   # 1 day
-    default_ttl = 604800  # 7 days
+    min_ttl     = 0
+    default_ttl = 0
     max_ttl     = 2592000 # 30 days
     compress    = true
   }
@@ -388,13 +389,35 @@ resource "aws_cloudfront_distribution" "main" {
       cookies { forward = "none" }
     }
 
-    min_ttl     = 86400
-    default_ttl = 604800
+    min_ttl     = 0
+    default_ttl = 0
     max_ttl     = 2592000
     compress    = true
   }
 
-  # Terrain tiles, cache aggressively
+  # tiletopia lists a signed-in caller's own bundles here, so this one terrain
+  # path needs the token and is never cached
+  ordered_cache_behavior {
+    path_pattern           = "/tiles/v1/terrain/bundles"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    target_origin_id       = "alb"
+    viewer_protocol_policy = "redirect-to-https"
+
+    forwarded_values {
+      query_string = false
+      headers      = ["Authorization"]
+      cookies { forward = "none" }
+    }
+
+    min_ttl     = 0
+    default_ttl = 0
+    max_ttl     = 0
+    compress    = true
+  }
+
+  # tiletopia adds ?v= to its terrain tile urls, and a new version needs a new
+  # cache entry
   ordered_cache_behavior {
     path_pattern           = "/tiles/v1/terrain/*"
     allowed_methods        = ["GET", "HEAD"]
@@ -403,12 +426,12 @@ resource "aws_cloudfront_distribution" "main" {
     viewer_protocol_policy = "redirect-to-https"
 
     forwarded_values {
-      query_string = false
+      query_string = true
       cookies { forward = "none" }
     }
 
-    min_ttl     = 86400
-    default_ttl = 604800
+    min_ttl     = 0
+    default_ttl = 0
     max_ttl     = 2592000
     compress    = true
   }

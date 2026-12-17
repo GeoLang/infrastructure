@@ -303,7 +303,7 @@ export VITE_CARTO_API_KEY=...
 terraform apply -var-file=profiles/preview.tfvars
 ```
 
-`image_tag` is one value for both ECR images, so publishing rolls both even when only one changed. Either apply replaces the task definition and ECS rolls the service. Do not apply near 23:00 America/Toronto. The nightly scale-down fires on schedule even with a rollout in flight.
+`image_tag` is one value for both ECR images, so publishing rolls both even when only one changed. Either apply replaces the task definition and ECS rolls the service. TileTopia and Sibyl each keep a SQLite database on EFS, so ECS stops the old task before it starts the new one, and the service is down until the new task starts. Do not apply near 23:00 America/Toronto. The nightly scale-down fires on schedule even with a rollout in flight.
 
 ## Scaling the preview up and down
 
@@ -398,7 +398,7 @@ Paths under `/api` need one more step, because Ptolemy's `/api/*` catch-all woul
 
 The minimal profile runs TileTopia, GeoLang API, ViewTopia, and the proxy, so its Collecta, speech, Fenestra, Agora, geoplumb, Jupyter, Geokode, Itinera, Interiora, geodukt, and Ptolemy paths all return 501. Its `/martin/*` paths reach TileTopia along with the rest of its tile paths. When Ptolemy runs and TileTopia does not, TileTopia's portal, assets, terrain, catalog, and realtime paths answer 501.
 
-CloudFront has zero-cache behaviors for the TileTopia, Agora, and Jupyter WebSocket paths. It forwards the WebSocket subprotocol header used for bearer authentication. Static frontend assets and public immutable tile paths (`/tiles/v1/assets/*/tileset.json`, `/tiles/v1/assets/*/tiles/*`, `/tiles/v1/terrain/*`) keep long TTLs. Those are the URLs the viewer requests, and the proxy rewrites them to TileTopia after CloudFront.
+CloudFront has zero-cache behaviors for the TileTopia, Agora, and Jupyter WebSocket paths. It forwards the WebSocket subprotocol header used for bearer authentication. Static frontend assets keep a default TTL of one day. On the public tile paths (`/tiles/v1/assets/*/tileset.json`, `/tiles/v1/assets/*/tiles/*`, `/tiles/v1/terrain/*`) CloudFront follows TileTopia's `Cache-Control` up to 30 days and does not keep a response without one. TileTopia sends none on tilesets and their tiles, so each of those requests reaches the origin, and a re-tiled or deleted asset changes at once. The terrain paths forward the query string, so a new `?v=` is fetched. `/tiles/v1/terrain/bundles` lists a caller's own bundles, so it forwards `Authorization` and is never cached. Those are the URLs the viewer requests, and the proxy rewrites them to TileTopia after CloudFront.
 
 The TileTopia task sets `TILETOPIA_ION_BASE_URL` to the same origin as `terraform output platform_url`: the domain, else the CloudFront hostname, else the load balancer name. TileTopia starts its WMTS and TMS URLs, Ion answers, and Ion upload location with it. Those paths take CloudFront's default behavior with a TTL of 0. It accepts every method and forwards the query string and the `Host` and `Authorization` headers, and CloudFront's legacy cache settings forward the `x-amz-*` headers, so an upload's Signature V4 reaches TileTopia. A new Caddyfile needs `publish-images.sh` and an apply. The apply also rolls TileTopia.
 
@@ -414,7 +414,7 @@ Most services share one group that reaches every other service, the database clu
 
 Tasks carry a public IP because there is no NAT gateway. That changes no inbound rule. The shared group admits only the load balancer and the groups named here, and the two user-code groups admit only what the paragraphs below describe.
 
-Agora has its own group because it listens on the same port the executor's tool calls use. Its one ingress rule admits port 3000 from the session callers group. That group has no ingress rules of its own, and only the platform proxy and the GeoLang API carry it, each alongside the shared group. The other ten tasks in the shared group cannot open a connection to Agora, and neither can the GeoLang executor or Jupyter, the two tasks running user-supplied code.
+Agora has its own group because it listens on the same port the executor's tool calls use. Its one ingress rule admits port 3000 from the session callers group. That group has no ingress rules of its own, and only the platform proxy and the GeoLang API carry it, each alongside the shared group. In the other direction the shared group admits Agora on port 3000, for project roles from Ptolemy and region watches from geoplumb. The other ten tasks in the shared group cannot open a connection to Agora, and neither can the GeoLang executor or Jupyter, the two tasks running user-supplied code.
 
 Agora also authenticates its own requests. Every route needs a token except `/health`, share-link resolution, and attachment reads, and those last two carry per-document capability tokens.
 

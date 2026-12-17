@@ -67,6 +67,8 @@ variable "services" {
     dropped_capabilities     = optional(list(string), [])
     runs_untrusted_code      = optional(bool, false)
     security_group_id        = optional(string)
+    # sqlite file locks are unreliable between hosts on a network file system such as EFS
+    runs_one_task_at_a_time = optional(bool, false)
     # extra groups the task carries so another service's ingress can name it
     additional_security_group_ids = optional(list(string), [])
     mount_points = optional(list(object({
@@ -556,6 +558,11 @@ resource "aws_ecs_service" "services" {
   task_definition = aws_ecs_task_definition.services[each.key].arn
   desired_count   = each.value.desired_count
   launch_type     = var.use_fargate_spot ? null : "FARGATE"
+
+  deployment_maximum_percent         = each.value.runs_one_task_at_a_time ? 100 : 200
+  deployment_minimum_healthy_percent = each.value.runs_one_task_at_a_time ? 0 : 100
+  # ECS turns rebalancing on for new services and rejects a 100 percent maximum with it on
+  availability_zone_rebalancing = each.value.runs_one_task_at_a_time ? "DISABLED" : null
 
   dynamic "capacity_provider_strategy" {
     for_each = var.use_fargate_spot ? [1] : []

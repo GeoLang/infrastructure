@@ -445,6 +445,11 @@ variable "autoscaling_config" {
     memory_target = optional(number, 75)
   }))
   default = {}
+
+  validation {
+    condition     = length(setintersection(keys(var.autoscaling_config), ["tiletopia", "sibyl"])) == 0
+    error_message = "tiletopia and sibyl each keep a SQLite database on EFS that only one task may open, so they cannot autoscale."
+  }
 }
 
 # ─── Bastion Host ────────────────────────────────────────────────────────────

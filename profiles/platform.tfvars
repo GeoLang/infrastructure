@@ -102,12 +102,6 @@ autoscaling_config = {
     cpu_target    = 70
     memory_target = 75
   }
-  tiletopia = {
-    min_capacity  = 1
-    max_capacity  = 4
-    cpu_target    = 65
-    memory_target = 70
-  }
   geolang-api = {
     min_capacity  = 1
     max_capacity  = 3

@@ -135,6 +135,14 @@ resource "aws_security_group" "ecs" {
     description     = "Workflow calls from untrusted code to geodukt"
   }
 
+  ingress {
+    from_port       = 3000
+    to_port         = 3000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.agora.id]
+    description     = "Project role lookups from agora to ptolemy and region watches to geoplumb"
+  }
+
   egress {
     from_port   = 0
     to_port     = 0

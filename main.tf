@@ -352,6 +352,7 @@ module "ecs" {
         mount_points = var.enable_efs ? [
           { source_volume = "tiletopia", container_path = "/data" },
         ] : []
+        runs_one_task_at_a_time = true
       }
     } : {},
 
@@ -488,10 +489,14 @@ module "ecs" {
         container_port    = 3000
         health_path       = "/health"
         security_group_id = module.loadbalancer.agora_security_group_id
-        environment = [
-          { name = "PORT", value = "3000" },
-          { name = "RUST_LOG", value = "info" },
-        ]
+        environment = concat(
+          [
+            { name = "PORT", value = "3000" },
+            { name = "RUST_LOG", value = "info" },
+          ],
+          var.enable_ptolemy ? [{ name = "PTOLEMY_URL", value = "http://ptolemy.${local.sd_suffix}:3000" }] : [],
+          var.enable_geoplumb ? [{ name = "GEOPLUMB_URL", value = "http://geoplumb.${local.sd_suffix}:3000" }] : [],
+        )
         secrets = concat(
           contains(keys(local.runtime_secret_arns), "agora_database_url") ? [{ name = "DATABASE_URL", valueFrom = local.runtime_secret_arns["agora_database_url"] }] : [],
           contains(keys(local.runtime_secret_arns), "platform_jwt") ? [{ name = "PLATFORM_JWT_SECRET", valueFrom = local.runtime_secret_arns["platform_jwt"] }] : [],
@@ -532,6 +537,7 @@ module "ecs" {
         mount_points = var.enable_efs ? [
           { source_volume = "sibyl", container_path = "/data" },
         ] : []
+        runs_one_task_at_a_time = true
       }
     } : {},
 
