@@ -109,10 +109,11 @@ EFS access points provide persistent storage for:
 - Sibyl's SQLite database
 - GeoLang's cache
 - GeoLang Natural Earth reference data at `/app/geolang/natural_earth`, read-write in the API and read-only in the executor
+- GeoLang's population raster at `/app/geolang/population`, read-only in the executor
 - GeoLang outputs, user data, and live data shared with geodukt and the executor
 - Jupyter notebooks under `/home/jovyan/work`
 
-Itinera writes or reads `graph.bin` in the spatial data access point. Place any Fenestra GeoTIFF coverages in its access point. GeoLang downloads Natural Earth data on demand into its own directory, so its access point needs nothing staged. The executor's read-only mount needs a geolang image whose Natural Earth download falls back to the caller's own directory when the shared one is read-only.
+Itinera writes or reads `graph.bin` in the spatial data access point. Place any Fenestra GeoTIFF coverages in its access point. GeoLang downloads Natural Earth data on demand into its own directory, so its access point needs nothing staged. The executor's read-only mount needs a geolang image whose Natural Earth download falls back to the caller's own directory when the shared one is read-only. Stage the GHS-POP raster as `ghsl_pop.tif` in the population access point, downloaded as in GeoLang's reference under "Population raster". Without it, population tools get only a total from the WorldPop API.
 
 The file system policy denies every client that connects without an access point or without TLS. It allows nothing itself, so a client without IAM credentials is refused. Every task mounts with its task role, and each role holds `ClientMount` on the access points its services mount and `ClientWrite` on the ones they mount read-write, never `ClientRootAccess`. The executor and Jupyter each have their own role, so code that escapes either sandbox can reach only that service's access points. The other services share one role. To stage files, mount one access point with `mount -t efs -o tls,iam,accesspoint=<access point id> <file system id> /mnt`, using credentials that hold `ClientWrite` on it. A plain NFS mount of the file system root is refused.
 

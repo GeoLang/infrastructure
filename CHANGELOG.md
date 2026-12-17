@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-17: the GeoLang executor mounts a `geolang-population` access point read-only at `/app/geolang/population`, where geolang reads the shared GHS-POP raster `ghsl_pop.tif`. The raster has to be staged there, see the EFS section of `docs/reference.md`.
 - 2026-12-17: `agora_limits` passes agora's per-user quotas by name. The preview allows a user 100 documents and 200 attachments totalling 200 MB.
 - 2026-12-17: CloudFront no longer serves a tileset or its tiles for one to seven days after a re-tile or a delete. It follows TileTopia's `Cache-Control` and keeps nothing without one. The terrain paths forward `?v=`, which was dropped, so a new terrain version is fetched. `/tiles/v1/terrain/bundles` is uncached and forwards the token, so the Global Terrain panel lists the caller's own bundles.
 - 2026-12-17: Agora gets `PTOLEMY_URL` and, where geoplumb runs, `GEOPLUMB_URL`, and the shared security group admits it on port 3000. A live map created inside a project was refused with a 400, and a project role gave no access to a live map.

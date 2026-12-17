@@ -164,6 +164,7 @@ locals {
       geolang-live-data = { path = "/geolang/live-data", uid = 1000, gid = 1000 }
     } : {},
     var.enable_geolang || var.enable_geolang_executor ? { geolang-natural-earth = { path = "/geolang/natural-earth", uid = 1000, gid = 1000 } } : {},
+    var.enable_geolang_executor ? { geolang-population = { path = "/geolang/population", uid = 1000, gid = 1000 } } : {},
     var.enable_geolang ? { geolang-cache = { path = "/geolang/cache", uid = 1000, gid = 1000 } } : {},
     var.enable_fenestra ? { fenestra-coverages = { path = "/fenestra-coverages", uid = 1000, gid = 1000 } } : {},
     var.enable_jupyter ? { jupyter-work = { path = "/jupyter-work", uid = 1000, gid = 100 } } : {},
@@ -608,12 +609,14 @@ module "ecs" {
           geolang-user-data     = local.efs_volumes["geolang-user-data"]
           geolang-live-data     = local.efs_volumes["geolang-live-data"]
           geolang-natural-earth = local.efs_volumes["geolang-natural-earth"]
+          geolang-population    = local.efs_volumes["geolang-population"]
         } : {}
         mount_points = var.enable_efs ? [
           { source_volume = "geolang-outputs", container_path = "/app/geolang/outputs" },
           { source_volume = "geolang-user-data", container_path = "/app/geolang/user_data" },
           { source_volume = "geolang-live-data", container_path = "/app/geolang/live_data" },
           { source_volume = "geolang-natural-earth", container_path = "/app/geolang/natural_earth", read_only = true },
+          { source_volume = "geolang-population", container_path = "/app/geolang/population", read_only = true },
         ] : []
       }
     } : {},
