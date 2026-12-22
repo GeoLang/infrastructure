@@ -446,6 +446,9 @@ module "ecs" {
           { name = "GEOPLUMB_CACHE_BYTES", value = "134217728" },
           { name = "GEOPLUMB_DISK_CACHE", value = "/cache" },
           { name = "GEOPLUMB_EXPORT_DIR", value = "/exports" },
+          # copernicus-dem-30m is a public bucket in eu-central-1
+          { name = "AWS_NO_SIGN_REQUEST", value = "YES" },
+          { name = "AWS_REGION", value = "eu-central-1" },
         ]
         efs_volumes = var.enable_efs ? { geoplumb-cache = local.efs_volumes["geoplumb-cache"] } : {}
         mount_points = var.enable_efs ? [
