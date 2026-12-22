@@ -346,55 +346,6 @@ resource "aws_cloudfront_distribution" "main" {
     max_ttl     = 0
   }
 
-  # 3D Tiles. A re-tile writes new content under the same paths, so CloudFront
-  # keeps a response only for as long as tiletopia's Cache-Control allows, and a
-  # response without one is not kept.
-  # No credential is forwarded here or on terrain below on purpose: both map to
-  # reads tiletopia serves anonymously (is_public_read in its auth.rs), so the
-  # response is identical for every caller. If tile reads ever become per-user,
-  # these TTLs have to go to 0 with them.
-  #
-  # The viewer asks for /tiles/v1/...; the proxy rewrites that to tiletopia
-  # /api/v1/... after CloudFront, so these patterns have to match the public
-  # path. A CloudFront wildcard crosses slashes while is_public_read matches
-  # whole segments, so a longer path that still fits these patterns is refused
-  # at the origin rather than served from a shared cache entry.
-  ordered_cache_behavior {
-    path_pattern           = "/tiles/v1/assets/*/tileset.json"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "alb"
-    viewer_protocol_policy = "redirect-to-https"
-
-    forwarded_values {
-      query_string = false
-      cookies { forward = "none" }
-    }
-
-    min_ttl     = 0
-    default_ttl = 0
-    max_ttl     = 2592000 # 30 days
-    compress    = true
-  }
-
-  ordered_cache_behavior {
-    path_pattern           = "/tiles/v1/assets/*/tiles/*"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "alb"
-    viewer_protocol_policy = "redirect-to-https"
-
-    forwarded_values {
-      query_string = false
-      cookies { forward = "none" }
-    }
-
-    min_ttl     = 0
-    default_ttl = 0
-    max_ttl     = 2592000
-    compress    = true
-  }
-
   # tiletopia lists a signed-in caller's own bundles here, so this one terrain
   # path needs the token and is never cached
   ordered_cache_behavior {
