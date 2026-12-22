@@ -42,9 +42,9 @@ Three settings cut the running cost. Tasks run on Fargate Spot with `use_fargate
 
 CloudFront sends requests to an Application Load Balancer. The load balancer has one catch-all target, the platform proxy. The proxy resolves private ECS services through Cloud Map. Its rewrites are close to `viewtopia/deploy/nginx-platform.conf` but not identical, so use the routing list below as the contract rather than the compose config.
 
-Two differences matter. The compose nginx routes `/collecta/*` to Collecta and `/speech/*` to the aavaaz speech service. Terraform deploys neither, so the hosted proxy returns 501 for `/collecta`, `/speech`, and everything under them. In the other direction the Caddyfile sends `/api/v1/assets`, `/api/v1/terrain/*`, and `/api/v1/catalog*` to TileTopia where nginx sends them to Ptolemy.
+Two differences matter. The compose nginx routes `/collecta/*` to Collecta and `/speech/*` to the aavaaz speech service. Terraform deploys neither, so the hosted proxy returns 501 for `/collecta`, `/speech`, and everything under them. In the other direction the Caddyfile sends `/api/v1/assets`, `/api/v1/terrain/*`, and `/api/v1/catalog*` except `/api/v1/catalog/search` to TileTopia, and nginx sends every `/api/v1/catalog*` path to Ptolemy.
 
-The proxy image is built from [containers/platform-proxy](../containers/platform-proxy). Its Caddy image is pinned to `caddy:2.11.4-alpine`.
+The proxy image is built from [containers/platform-proxy](../containers/platform-proxy). Its Caddy image is pinned to `caddy:2.11.9-alpine`.
 
 The Jupyter image is pinned to `quay.io/jupyter/scipy-notebook:2025-12-31` by `jupyter_image`. Jupyter keeps the `/jupyter` prefix so its kernel WebSocket URLs work through CloudFront and the proxy.
 
@@ -384,8 +384,8 @@ The proxy preserves or strips paths according to the current platform compose co
 - `/agora/*` to Agora with `/agora` removed
 - `/plumb/*` to geoplumb with `/plumb` removed
 - `/api/geocode/*` to Geokode with the prefix removed
-- `/api/v1/auth/oidc/*` and remaining `/api/*` to Ptolemy
-- TileTopia auth, portal, assets, terrain, and catalog paths to TileTopia
+- `/api/v1/auth/oidc/*`, `/api/v1/catalog/search`, and remaining `/api/*` to Ptolemy
+- TileTopia auth, assets, terrain, and other catalog paths to TileTopia
 - `/v1/assets*` and `/tiletopia_ion_uploads/*` to TileTopia with the path preserved, for Ion clients and Ion uploads
 - `/jupyter/*` to Jupyter with the path preserved
 - `/collecta`, `/collecta/*`, `/speech`, and `/speech/*` to the undeployed-service 501 response. The Caddyfile has aavaaz handles for `/speech/*` behind `ENABLE_AAVAAZ`, which Terraform never sets.
@@ -397,7 +397,7 @@ Every service route is gated on an `ENABLE_*` environment variable that Terrafor
 
 Paths under `/api` need one more step, because Ptolemy's `/api/*` catch-all would otherwise take them and answer 404. After the per-service handles, the proxy matches the Geokode, Interiora, Itinera, geodukt, and TileTopia `/api` paths again and returns 501 for any of them a closed gate left unhandled. On the preview that covers `/api/indoor/*`, `/api/delivery/*`, `/api/route*`, `/api/isochrone*`, and `/api/network/*`. `/api/v1/auth/*` is left out of that second match on purpose. It goes to TileTopia when TileTopia runs and falls through to Ptolemy when it does not, since Ptolemy serves the platform's auth routes itself.
 
-The minimal profile runs TileTopia, GeoLang API, ViewTopia, and the proxy, so its Collecta, speech, Fenestra, Agora, geoplumb, Jupyter, Geokode, Itinera, Interiora, geodukt, and Ptolemy paths all return 501. Its `/martin/*` paths reach TileTopia along with the rest of its tile paths. When Ptolemy runs and TileTopia does not, TileTopia's portal, assets, terrain, catalog, and realtime paths answer 501.
+The minimal profile runs TileTopia, GeoLang API, ViewTopia, and the proxy, so its Collecta, speech, Fenestra, Agora, geoplumb, Jupyter, Geokode, Itinera, Interiora, geodukt, and Ptolemy paths all return 501. Its `/martin/*` paths reach TileTopia along with the rest of its tile paths. When Ptolemy runs and TileTopia does not, TileTopia's assets, terrain, catalog, and realtime paths answer 501. `/api/v1/catalog/search` answers 501 when Ptolemy does not run.
 
 CloudFront has zero-cache behaviors for the TileTopia, Agora, and Jupyter WebSocket paths. It forwards the WebSocket subprotocol header used for bearer authentication. Static frontend assets keep a default TTL of one day. Asset tiles (`/tiles/v1/assets/*`) use the default behavior, which forwards `Authorization` and the query string with its `tile_key`, and caches nothing. On `/tiles/v1/terrain/*` CloudFront follows TileTopia's `Cache-Control` up to 30 days and does not keep a response without one. The terrain paths forward the query string, so a new `?v=` is fetched. `/tiles/v1/terrain/bundles` lists a caller's own bundles, so it forwards `Authorization` and is never cached. Those are the URLs the viewer requests, and the proxy rewrites them to TileTopia after CloudFront.
 

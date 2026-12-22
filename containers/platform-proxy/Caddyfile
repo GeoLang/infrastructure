@@ -158,24 +158,25 @@
 			reverse_proxy geokode.{$SERVICE_DISCOVERY_NAMESPACE}:3000
 		}
 
-		@oidc {
+		@ptolemy_under_tiletopia_prefix {
 			expression {$ENABLE_PTOLEMY:false}
-			path /api/v1/auth/oidc/*
+			path /api/v1/auth/oidc/* /api/v1/catalog/search
 		}
-		handle @oidc {
+		handle @ptolemy_under_tiletopia_prefix {
 			reverse_proxy ptolemy.{$SERVICE_DISCOVERY_NAMESPACE}:3000
 		}
 
 		@tiletopia {
 			expression {$ENABLE_TILETOPIA:false}
-			path /api/v1/auth/* /api/v1/portal/* /api/v1/assets /api/v1/assets/* /api/v1/terrain/* /api/v1/catalog /api/v1/catalog/* /v1/assets /v1/assets/* /v1/change-reports /v1/change-reports/* /tiletopia_ion_uploads/*
+			path /api/v1/auth/* /api/v1/assets /api/v1/assets/* /api/v1/terrain/* /api/v1/catalog /api/v1/catalog/* /v1/assets /v1/assets/* /v1/change-reports /v1/change-reports/* /tiletopia_ion_uploads/*
+			not path /api/v1/catalog/search
 		}
 		handle @tiletopia {
 			reverse_proxy tiletopia.{$SERVICE_DISCOVERY_NAMESPACE}:3000
 		}
 
 		# ptolemy's /api/* catch-all below answers 404 for a path whose own service is off
-		@api_undeployed path /api/geocode/* /api/indoor/* /api/delivery/* /api/route /api/route/* /api/isochrone /api/isochrone/* /api/network/* /api/pipeline/runs /api/pipeline/runs/* /api/v1/realtime/* /api/v1/portal/* /api/v1/assets /api/v1/assets/* /api/v1/terrain/* /api/v1/catalog /api/v1/catalog/*
+		@api_undeployed path /api/geocode/* /api/indoor/* /api/delivery/* /api/route /api/route/* /api/isochrone /api/isochrone/* /api/network/* /api/pipeline/runs /api/pipeline/runs/* /api/v1/realtime/* /api/v1/assets /api/v1/assets/* /api/v1/terrain/* /api/v1/catalog /api/v1/catalog/*
 		handle @api_undeployed {
 			error "this deployment does not run the service that serves this path" 501
 		}

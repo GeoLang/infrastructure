@@ -62,6 +62,9 @@ jobs:
       - name: Platform scale
         run: bash tests/test_platform_scale.sh
 
+      - name: Platform proxy routes
+        run: docker run --rm -v "$PWD:/work:ro" -w /work caddy:2.11.9-alpine sh tests/test_platform_proxy_routes.sh
+
       - name: Refresh database secrets
         run: python3 tests/test_refresh_database_secrets.py
 
