@@ -385,7 +385,7 @@ aws lambda invoke --profile geolang \
 
 It prints the activity sum and whether it scaled down.
 
-A browser that has opened the viewer before gets the viewer instead of the landing page at `/try/`, because viewtopia's service worker answers every navigation outside the backend prefixes in its `navigateFallbackDenylist`.
+A browser that has opened the viewer before still gets the landing page at `/try/`, because `/try` is in the `navigateFallbackDenylist` of viewtopia's service worker.
 
 ## Routing
 

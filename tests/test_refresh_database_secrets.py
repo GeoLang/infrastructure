@@ -103,22 +103,6 @@ class FakeEcsClient:
         return self.waiter
 
 
-def target():
-    return {
-        "name": "ptolemy",
-        "source_secret_arn": "source-secret",
-        "target_secret_arn": "target-secret",
-        "host": "database.example.internal",
-        "port": 5432,
-        "database_name": "ptolemy",
-        "role_name": "",
-        "cluster_arn": "",
-        "admin_database": "",
-        "cluster_name": "geolang-prod",
-        "service_name": "geolang-prod-ptolemy",
-    }
-
-
 def agora_target(database_name="agora", role_name="agora"):
     return {
         "name": "agora",
@@ -177,42 +161,16 @@ class RefreshDatabaseSecretsTests(unittest.TestCase):
             "db%2Fname?sslmode=verify-full&sslrootcert=/etc/ssl/rds-global-bundle.pem",
         )
 
-    def test_missing_credentials_fail(self):
-        secrets_client = FakeSecretsClient(json.dumps({"username": "ptolemy"}))
+    def test_missing_master_username_fails(self):
+        secrets_client = FakeSecretsClient(json.dumps({"password": "password"}), target_missing=True)
 
-        with self.assertRaisesRegex(ValueError, "nonempty password"):
+        with self.assertRaisesRegex(ValueError, "nonempty username"):
             REFRESH_DATABASE_SECRETS.refresh_database_secret(
-                target(),
+                ptolemy_role_target(),
                 secrets_client,
                 FakeEcsClient(),
                 FakeRdsDataClient(),
             )
-
-    def test_unchanged_target_does_not_write_or_restart(self):
-        database_url = REFRESH_DATABASE_SECRETS.build_database_url(
-            "ptolemy",
-            "password",
-            "database.example.internal",
-            5432,
-            "ptolemy",
-        )
-        secrets_client = FakeSecretsClient(
-            json.dumps({"username": "ptolemy", "password": "password"}),
-            target_value=database_url,
-        )
-        ecs_client = FakeEcsClient()
-
-        result = REFRESH_DATABASE_SECRETS.refresh_database_secret(
-            target(),
-            secrets_client,
-            ecs_client,
-            FakeRdsDataClient(),
-        )
-
-        self.assertEqual(result, {"name": "ptolemy", "changed": False})
-        self.assertEqual(secrets_client.put_calls, [])
-        self.assertEqual(ecs_client.update_calls, [])
-        self.assertEqual(ecs_client.waiter.calls, [])
 
     def test_empty_target_writes_and_restarts_once(self):
         secrets_client = FakeSecretsClient(
@@ -222,7 +180,7 @@ class RefreshDatabaseSecretsTests(unittest.TestCase):
         ecs_client = FakeEcsClient()
 
         result = REFRESH_DATABASE_SECRETS.refresh_database_secret(
-            target(),
+            ptolemy_role_target(),
             secrets_client,
             ecs_client,
             FakeRdsDataClient(),
@@ -248,25 +206,6 @@ class RefreshDatabaseSecretsTests(unittest.TestCase):
             }],
         )
 
-    def test_changed_target_writes_and_restarts_once(self):
-        secrets_client = FakeSecretsClient(
-            json.dumps({"username": "ptolemy", "password": "password"}),
-            target_value="postgres://old-value",
-        )
-        ecs_client = FakeEcsClient()
-
-        result = REFRESH_DATABASE_SECRETS.refresh_database_secret(
-            target(),
-            secrets_client,
-            ecs_client,
-            FakeRdsDataClient(),
-        )
-
-        self.assertEqual(result, {"name": "ptolemy", "changed": True})
-        self.assertEqual(len(secrets_client.put_calls), 1)
-        self.assertEqual(len(ecs_client.update_calls), 1)
-        self.assertEqual(len(ecs_client.waiter.calls), 1)
-
     def test_update_failure_restores_existing_target_version(self):
         secrets_client = FakeSecretsClient(
             json.dumps({"username": "ptolemy", "password": "password"}),
@@ -277,7 +216,7 @@ class RefreshDatabaseSecretsTests(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "update failed"):
             REFRESH_DATABASE_SECRETS.refresh_database_secret(
-                target(),
+                ptolemy_role_target(),
                 secrets_client,
                 ecs_client,
                 FakeRdsDataClient(),
@@ -303,7 +242,7 @@ class RefreshDatabaseSecretsTests(unittest.TestCase):
 
         with self.assertRaisesRegex(RuntimeError, "update failed"):
             REFRESH_DATABASE_SECRETS.refresh_database_secret(
-                target(),
+                ptolemy_role_target(),
                 secrets_client,
                 ecs_client,
                 FakeRdsDataClient(),

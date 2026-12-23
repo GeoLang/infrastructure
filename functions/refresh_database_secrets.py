@@ -71,7 +71,7 @@ def build_database_url(username, password, host, port, database_name):
     )
 
 
-def read_source_credentials(secrets_client, source_secret_arn):
+def read_master_username(secrets_client, source_secret_arn):
     response = secrets_client.get_secret_value(SecretId=source_secret_arn)
     if "SecretString" not in response:
         raise ValueError("source database secret must contain SecretString")
@@ -81,13 +81,10 @@ def read_source_credentials(secrets_client, source_secret_arn):
         raise ValueError("source database secret must contain a JSON object")
 
     username = credentials.get("username")
-    password = credentials.get("password")
     if not isinstance(username, str) or not username:
         raise ValueError("source database secret must contain a nonempty username")
-    if not isinstance(password, str) or not password:
-        raise ValueError("source database secret must contain a nonempty password")
 
-    return username, password
+    return username
 
 
 def read_target_secret(secrets_client, target_secret_arn):
@@ -121,10 +118,9 @@ def restore_target_version(
 
 
 def target_is_on_its_role(target, current_target):
-    role_name = target.get("role_name", "")
-    if not role_name or current_target is None:
+    if current_target is None:
         return False
-    return unquote(urlsplit(current_target["SecretString"]).username or "") == role_name
+    return unquote(urlsplit(current_target["SecretString"]).username or "") == target["role_name"]
 
 
 def validate_identifier(kind, value):
@@ -154,12 +150,6 @@ def database_is_present(rds_data_client, target):
         parameters=[{"name": "name", "value": {"stringValue": database_name}}],
     )
     return bool(existing.get("records"))
-
-
-def create_database_if_absent(rds_data_client, target):
-    if database_is_present(rds_data_client, target):
-        return
-    run_statement(rds_data_client, target, f'CREATE DATABASE "{target["database_name"]}"')
 
 
 def create_login_role(rds_data_client, target, password):
@@ -249,35 +239,22 @@ def execute_statement_when_resumed(rds_data_client, **arguments):
 
 def refresh_database_secret(target, secrets_client, ecs_client, rds_data_client):
     current_target = read_target_secret(secrets_client, target["target_secret_arn"])
-    role_name = target.get("role_name", "")
 
     # the role password never changes with the master password, so its URL stays valid
     if target_is_on_its_role(target, current_target):
         return {"name": target["name"], "changed": False}
 
-    master_username, master_password = read_source_credentials(secrets_client, target["source_secret_arn"])
-    if role_name:
-        username = role_name
-        password = secrets.token_urlsafe(ROLE_PASSWORD_BYTES)
-    else:
-        username = master_username
-        password = master_password
-
+    master_username = read_master_username(secrets_client, target["source_secret_arn"])
+    role_password = secrets.token_urlsafe(ROLE_PASSWORD_BYTES)
     database_url = build_database_url(
-        username,
-        password,
+        target["role_name"],
+        role_password,
         target["host"],
         target["port"],
         target["database_name"],
     )
-    if current_target is not None and current_target["SecretString"] == database_url:
-        return {"name": target["name"], "changed": False}
-
     # a Data API call resumes a paused cluster, so a target that is already on its role never reaches one
-    if role_name:
-        hand_database_to_role(rds_data_client, target, master_username, password)
-    elif current_target is None and target.get("cluster_arn"):
-        create_database_if_absent(rds_data_client, target)
+    hand_database_to_role(rds_data_client, target, master_username, role_password)
 
     put_response = secrets_client.put_secret_value(
         SecretId=target["target_secret_arn"],
