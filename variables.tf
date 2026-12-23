@@ -90,6 +90,22 @@ variable "enable_itinera" {
   default     = false
 }
 
+variable "reference_data_version" {
+  description = "Folder under reference-data/ in the tiles bucket that itinera and the GeoLang executor copy their data from"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = !var.enable_itinera || var.reference_data_version != ""
+    error_message = "enable_itinera needs reference_data_version, the version passed to scripts/publish-reference-data.sh."
+  }
+
+  validation {
+    condition     = var.reference_data_version == "" || var.enable_s3_tiles
+    error_message = "reference_data_version needs enable_s3_tiles, since the data is copied from the tiles bucket."
+  }
+}
+
 variable "enable_interiora" {
   description = "Deploy Interiora indoor mapping service"
   type        = bool

@@ -22,13 +22,14 @@ enable_viewtopia        = true
 enable_platform_proxy   = true
 
 enable_geokode   = true
-enable_itinera   = false
+enable_itinera   = true
 enable_interiora = false
 enable_geoplumb  = false
 enable_fenestra  = false
 enable_jupyter   = false
 
-geokode_index_version = "planet-260914-v2"
+geokode_index_version  = "planet-260914-v2"
+reference_data_version = "toronto-261222"
 
 # ── Database ─────────────────────────────────────────────────────
 enable_database = true
@@ -74,16 +75,17 @@ runtime_secrets_ready = true
 # ── Images ───────────────────────────────────────────────────────
 # Everything already published to ghcr comes from there. Only viewtopia and the
 # platform proxy are built into ECR, so only those two get a repository.
-image_tag = "v0.1.7"
+image_tag = "v0.1.8"
 
 container_images = {
-  ptolemy     = "ghcr.io/geolang/ptolemy:v0.2.6"
-  tiletopia   = "ghcr.io/geolang/tiletopia:v0.4.4"
-  agora       = "ghcr.io/geolang/agora:v0.1.1"
-  sibyl       = "ghcr.io/geolang/sibyl:v0.1.3"
-  geodukt     = "ghcr.io/geolang/geodukt:v0.2.1"
-  geolang-api = "ghcr.io/geolang/geolang:v0.1.12"
+  ptolemy     = "ghcr.io/geolang/ptolemy:v0.4.0"
+  tiletopia   = "ghcr.io/geolang/tiletopia:v0.6.0"
+  agora       = "ghcr.io/geolang/agora:v0.2.0"
+  sibyl       = "ghcr.io/geolang/sibyl:v0.3.0"
+  geodukt     = "ghcr.io/geolang/geodukt:v0.3.0"
+  geolang-api = "ghcr.io/geolang/geolang:v0.3.0"
   geokode     = "ghcr.io/geolang/geokode:v0.4.0"
+  itinera     = "ghcr.io/geolang/itinera:v0.4.0"
 }
 
 # ── Sibyl model access ───────────────────────────────────────────
@@ -188,6 +190,11 @@ service_overrides = {
   }
   geokode = {
     cpu    = 1024
+    memory = 2048
+  }
+  # 1400 MB at most with the Toronto graph while a timetable is replaced
+  itinera = {
+    cpu    = 512
     memory = 2048
   }
 }

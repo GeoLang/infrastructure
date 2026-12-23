@@ -1,5 +1,7 @@
 # Changelog
 
+- 2026-12-22: the preview runs Itinera, for drive time and transit in Toronto. Itinera and the GeoLang executor copy a routing graph, timetables, an OSM extract and population data from `reference-data/<reference_data_version>/` in the tiles bucket at start, published with `scripts/publish-reference-data.sh`. The `spatial-data` and `geolang-population` EFS access points are gone.
+- 2026-12-22: the preview pins ptolemy v0.4.0, tiletopia v0.6.0, agora v0.2.0, sibyl v0.3.0, geodukt v0.3.0, geolang v0.3.0 and itinera v0.4.0, and `image_tag` v0.1.8, which has to be published first. Geokode stays on v0.4.0, because later versions do not read the published index.
 - 2026-12-22: the platform proxy sends `/api/transit/*` to Itinera, or answers 501 when Itinera is off. Ptolemy answered these paths with a 404. The proxy image has to be published again.
 - 2026-12-22: the platform proxy sends `/api/v1/catalog/search` to Ptolemy, where it went to TileTopia, which does not have the viewer's dataset search. The other `/api/v1/catalog` paths still go to TileTopia. The `/api/v1/portal/*` paths are gone, as TileTopia no longer serves them. The proxy image has to be published again.
 - 2026-12-22: CloudFront no longer has its own behaviors for `/tiles/v1/assets/*/tileset.json` and `/tiles/v1/assets/*/tiles/*`. They dropped the query string and the `Authorization` header, and TileTopia now needs `tile_key` or a token for a private asset. These paths use the default behavior, which forwards both and caches nothing.

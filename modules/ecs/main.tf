@@ -83,12 +83,16 @@ variable "services" {
       access_point_arn = string
     })), {})
     ephemeral_storage_gib = optional(number)
-    # the module creates volume as task-local storage
+    # volumes maps the name of each task-local volume to its path in the init container
     init_container = optional(object({
-      image          = string
-      command        = list(string)
-      volume         = string
-      container_path = string
+      image   = string
+      command = list(string)
+      volumes = map(string)
+    }))
+    # the role of a service that runs untrusted code has no other S3 access
+    s3_read_prefix = optional(object({
+      bucket = string
+      prefix = string
     }))
   }))
 }
@@ -258,7 +262,7 @@ resource "aws_iam_role" "ecs_task" {
   tags = var.tags
 }
 
-# user code can read these credentials, so each role holds only EFS client grants for its own service's access points
+# user code can read these credentials, so each role holds only EFS client grants for its own service's access points and its s3_read_prefix
 resource "aws_iam_role" "ecs_task_untrusted_code" {
   for_each = local.untrusted_code_services
 
@@ -295,9 +299,36 @@ resource "aws_iam_role_policy" "ecs_s3" {
         Resource = ["arn:aws:s3:::${var.name_prefix}-*", "arn:aws:s3:::${var.name_prefix}-*/*"]
       },
       {
-        Effect   = "Deny"
-        Action   = ["s3:PutObject", "s3:DeleteObject"]
-        Resource = "arn:aws:s3:::${var.name_prefix}-tiles/geokode-index/*"
+        Effect = "Deny"
+        Action = ["s3:PutObject", "s3:DeleteObject"]
+        Resource = [
+          "arn:aws:s3:::${var.name_prefix}-tiles/geokode-index/*",
+          "arn:aws:s3:::${var.name_prefix}-tiles/reference-data/*",
+        ]
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "untrusted_code_s3_read" {
+  for_each = { for name, service in local.untrusted_code_services : name => service.s3_read_prefix if service.s3_read_prefix != null }
+
+  name = "${var.name_prefix}-${each.key}-s3-read"
+  role = aws_iam_role.ecs_task_untrusted_code[each.key].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "s3:GetObject"
+        Resource = "arn:aws:s3:::${each.value.bucket}/${each.value.prefix}*"
+      },
+      {
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = "arn:aws:s3:::${each.value.bucket}"
+        Condition = { StringLike = { "s3:prefix" = "${each.value.prefix}*" } }
       },
     ]
   })
@@ -351,9 +382,9 @@ locals {
       image     = service.init_container.image
       essential = false
       command   = service.init_container.command
-      mountPoints = [{
-        sourceVolume  = service.init_container.volume
-        containerPath = service.init_container.container_path
+      mountPoints = [for volume, container_path in service.init_container.volumes : {
+        sourceVolume  = volume
+        containerPath = container_path
         readOnly      = false
       }]
       logConfiguration = local.log_configurations[name]
@@ -397,7 +428,7 @@ resource "aws_ecs_task_definition" "services" {
   }
 
   dynamic "volume" {
-    for_each = each.value.init_container == null ? [] : [each.value.init_container.volume]
+    for_each = each.value.init_container == null ? [] : keys(each.value.init_container.volumes)
     content {
       name = volume.value
     }

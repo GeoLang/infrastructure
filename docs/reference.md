@@ -30,7 +30,7 @@ Terraform does not build images, populate secret values, load spatial data, crea
 
 ## Hosted preview
 
-`profiles/preview.tfvars` enables ten services: Ptolemy, TileTopia, Agora, Sibyl, geodukt, Geokode, the GeoLang API and executor, ViewTopia, and the platform proxy. It leaves out Itinera, Interiora, geoplumb, Fenestra, and Jupyter, and turns off DNS, the bastion, WAF, GuardDuty and VPC flow logs, backups, autoscaling, and Container Insights.
+`profiles/preview.tfvars` enables eleven services: Ptolemy, TileTopia, Agora, Sibyl, geodukt, Geokode, Itinera, the GeoLang API and executor, ViewTopia, and the platform proxy. It leaves out Interiora, geoplumb, Fenestra, and Jupyter, and turns off DNS, the bastion, WAF, GuardDuty and VPC flow logs, backups, autoscaling, and Container Insights.
 
 The preview has no domain, so it sets `allow_cleartext_origin = true` and CloudFront reaches the load balancer over plain HTTP, Authorization headers and session cookies included.
 
@@ -102,18 +102,16 @@ routes answer `200`. The configured paused preview has zero running tasks.
 EFS access points provide persistent storage for:
 
 - TileTopia data
-- Itinera spatial source data
 - Interiora venue data
 - geoplumb's disk cache
 - Fenestra coverages
 - Sibyl's SQLite database
 - GeoLang's cache
 - GeoLang Natural Earth reference data at `/app/geolang/natural_earth`, read-write in the API and read-only in the executor
-- GeoLang's population raster at `/app/geolang/population`, read-only in the executor
 - GeoLang outputs, user data, and live data shared with geodukt and the executor
 - Jupyter notebooks under `/home/jovyan/work`
 
-Itinera writes or reads `graph.bin` in the spatial data access point. Place any Fenestra GeoTIFF coverages in its access point. GeoLang downloads Natural Earth data on demand into its own directory, so its access point needs nothing staged. The executor's read-only mount needs a geolang image whose Natural Earth download falls back to the caller's own directory when the shared one is read-only. Stage the GHS-POP raster as `ghsl_pop.tif` in the population access point, downloaded as in GeoLang's reference under "Population raster". Without it, population tools get only a total from the WorldPop API.
+Place any Fenestra GeoTIFF coverages in its access point. GeoLang downloads Natural Earth data on demand into its own directory, so its access point needs nothing staged. The executor's read-only mount needs a geolang image whose Natural Earth download falls back to the caller's own directory when the shared one is read-only.
 
 The file system policy denies every client that connects without an access point or without TLS. It allows nothing itself, so a client without IAM credentials is refused. Every task mounts with its task role, and each role holds `ClientMount` on the access points its services mount and `ClientWrite` on the ones they mount read-write, never `ClientRootAccess`. The executor and Jupyter each have their own role, so code that escapes either sandbox can reach only that service's access points. The other services share one role. To stage files, mount one access point with `mount -t efs -o tls,iam,accesspoint=<access point id> <file system id> /mnt`, using credentials that hold `ClientWrite` on it. A plain NFS mount of the file system root is refused.
 
@@ -131,7 +129,7 @@ geoplumb serves the public STAC layers in [containers/geoplumb/layers.toml](../c
 
 Geokode serves an index directory built by `geokode build`, about 6.5 GB for the planet. The index sits in the tiles bucket under `geokode-index/<geokode_index_version>/`. Each geokode task starts with an init container on `public.ecr.aws/aws-cli/aws-cli:2.37.1` that copies that folder into a task-local volume. Geokode starts only once the copy exits 0, mounts the volume read-only at `/index`, and memory-maps it. The task has 30 GiB of ephemeral storage for the index and both images. Every task start copies the whole index, so after a wake or the morning scale-up geokode answers later than the other services.
 
-The copy uses the shared task role. Its `s3-access` policy grants read, write, and delete on every `geolang-prod-*` bucket and denies `s3:PutObject` and `s3:DeleteObject` under `geokode-index/` in the tiles bucket, so every service on that role can read the index and none can overwrite it.
+The copy uses the shared task role. Its `s3-access` policy grants read, write, and delete on every `geolang-prod-*` bucket and denies `s3:PutObject` and `s3:DeleteObject` under `geokode-index/` and `reference-data/` in the tiles bucket, so every service on that role can read the index and none can overwrite it.
 
 To serve a new index on the preview:
 
@@ -143,6 +141,26 @@ To serve a new index on the preview:
 6. Review `terraform plan -var-file=profiles/preview.tfvars`, then apply it. The apply rolls only geokode, because `geokode_index_version` appears only in the command of its init container.
 
 Validation rejects `enable_geokode = true` with an empty `geokode_index_version` or with `enable_s3_tiles = false`. Publish each build under a new version. The bucket keeps versioning on, so republishing a version keeps the replaced objects as noncurrent versions.
+
+## Routing and tool data
+
+Itinera and the GeoLang executor copy their data from `reference-data/<reference_data_version>/` in the tiles bucket when a task starts, with the same kind of init container as geokode. Itinera gets the `itinera/` folder at `/data`, the executor gets `geolang/osm` and `geolang/population` read-only under `/app/geolang`. The executor's role can read only the `geolang/` folder of that version. Prepare one directory with these files:
+
+| File | Contents |
+| --- | --- |
+| `itinera/graph.bin` | `itinera import` of the region's OSM extract, by the itinera version the profile runs |
+| `itinera/gtfs/*.zip` | GTFS timetables, optional |
+| `geolang/osm/region.gpkg` | `python -m src.core.osm_extract` in the geolang image, of the same extract |
+| `geolang/population/ghsl_pop.tif` | GHS-POP raster, see "Population raster" in GeoLang's reference |
+| `geolang/population/census.gpkg` | census areas, optional |
+
+Publish it, set the version in the profile, then apply. The script takes no `--profile` flag:
+
+```bash
+AWS_PROFILE=geolang ./scripts/publish-reference-data.sh <directory> <version>
+```
+
+Timetables expire after a few weeks. To replace one, publish the directory under a new version. Without `reference_data_version` the executor counts OSM features through the public Overpass server and gets only population totals, from the WorldPop API. Itinera needs the version.
 
 ## Runtime secrets
 
@@ -269,7 +287,7 @@ Without it, the apply creates the zone that publishes those nameservers, so dele
 After the apply that creates the load balancer:
 
 1. Run `./scripts/publish-images.sh <image_tag>` to build and push every enabled ECR image.
-2. Stage the required files in EFS through their access points.
+2. Publish the [routing and tool data](#routing-and-tool-data), and stage Fenestra coverages in EFS through their access point.
 3. Populate the operator-managed runtime secrets and wait for the database refresh job to create the `ptolemy_app` and `agora` roles, the `agora` database, and both URL secret versions.
 4. On a profile that runs Jupyter, give the Jupyter token to the people who need notebooks. Each user pastes it into ViewTopia's notebook settings in their own browser.
 5. Set `runtime_secrets_ready = true`.
@@ -283,7 +301,7 @@ Do not use `terraform apply -auto-approve` for the readiness transition. A norma
 
 Which path a service takes depends on where its image comes from.
 
-The eight ghcr services (Ptolemy, TileTopia, Agora, Sibyl, geodukt, Geokode, and the GeoLang API and executor from the geolang repo) get a new image from a tag push on their own repo. Each repo's `release.yml` workflow, `docker.yml` in ptolemy, builds and pushes `ghcr.io/geolang/<repo>:<tag>` on any `v*` tag. Use a tag the repo does not hold yet:
+The nine ghcr services (Ptolemy, TileTopia, Agora, Sibyl, geodukt, Geokode, Itinera, and the GeoLang API and executor from the geolang repo) get a new image from a tag push on their own repo. Each repo's `release.yml` workflow, `docker.yml` in ptolemy, builds and pushes `ghcr.io/geolang/<repo>:<tag>` on any `v*` tag. Use a tag the repo does not hold yet:
 
 ```bash
 git -C ../ptolemy tag <new-tag>
@@ -395,7 +413,7 @@ The proxy preserves or strips paths according to the current platform compose co
 
 Every service route is gated on an `ENABLE_*` environment variable that Terraform sets from the profile's service toggles. A profile that leaves a service out answers 501 on that service's paths instead of proxying to a Cloud Map name that does not resolve. The gates default to closed, so the proxy serves a route only when the deployment names the service.
 
-Paths under `/api` need one more step, because Ptolemy's `/api/*` catch-all would otherwise take them and answer 404. After the per-service handles, the proxy matches the Geokode, Interiora, Itinera, geodukt, and TileTopia `/api` paths again and returns 501 for any of them a closed gate left unhandled. On the preview that covers `/api/indoor/*`, `/api/delivery/*`, `/api/route*`, `/api/isochrone*`, `/api/network/*`, and `/api/transit/*`. `/api/v1/auth/*` is left out of that second match on purpose. It goes to TileTopia when TileTopia runs and falls through to Ptolemy when it does not, since Ptolemy serves the platform's auth routes itself.
+Paths under `/api` need one more step, because Ptolemy's `/api/*` catch-all would otherwise take them and answer 404. After the per-service handles, the proxy matches the Geokode, Interiora, Itinera, geodukt, and TileTopia `/api` paths again and returns 501 for any of them a closed gate left unhandled. On the preview that covers `/api/indoor/*`. `/api/v1/auth/*` is left out of that second match on purpose. It goes to TileTopia when TileTopia runs and falls through to Ptolemy when it does not, since Ptolemy serves the platform's auth routes itself.
 
 The minimal profile runs TileTopia, GeoLang API, ViewTopia, and the proxy, so its Collecta, speech, Fenestra, Agora, geoplumb, Jupyter, Geokode, Itinera, Interiora, geodukt, and Ptolemy paths all return 501. Its `/martin/*` paths reach TileTopia along with the rest of its tile paths. When Ptolemy runs and TileTopia does not, TileTopia's assets, terrain, catalog, and realtime paths answer 501. `/api/v1/catalog/search` answers 501 when Ptolemy does not run.
 
@@ -419,7 +437,7 @@ Agora has its own group because it listens on the same port the executor's tool 
 
 Agora also authenticates its own requests. Every route needs a token except `/health`, share-link resolution, and attachment reads, and those last two carry per-document capability tokens.
 
-The GeoLang executor has a group whose egress is limited to its tool call targets, DNS, EFS, and outbound HTTPS. Jupyter has a fourth group with no tool call egress at all, since notebooks call no platform service. Both of those run user-supplied code, and each has its own task role that holds only EFS client grants for that service's access points.
+The GeoLang executor has a group whose egress is limited to its tool call targets, DNS, EFS, and outbound HTTPS. Jupyter has a fourth group with no tool call egress at all, since notebooks call no platform service. Both of those run user-supplied code, and each has its own task role that holds EFS client grants for that service's access points. The executor's role can also read its folder of the routing and tool data.
 
 ## Bastion, firewall, and backups
 
@@ -484,7 +502,8 @@ The infrastructure can be planned before these are resolved, with all services h
 
 - The Ptolemy and Agora database URL secrets must use `sslmode=verify-full` with `sslrootcert`, or they cannot connect to a database that forces SSL.
 - Every enabled ECR image must be pushed under the tag in `image_tag`.
-- EFS spatial and coverage data must be staged on a profile that runs Itinera or Fenestra.
+- Coverages must be staged in EFS on a profile that runs Fenestra.
+- A profile that runs Itinera needs its data published under `reference_data_version`.
 - A profile that runs Geokode needs its index published under `geokode_index_version`.
 - All required secret containers must have a current value.
 - DNS delegation and ACM validation must complete when the platform profile uses `geolang.com`. Until the certificate exists, that profile's plan stops on the HTTPS listener count, which cannot be resolved before apply.

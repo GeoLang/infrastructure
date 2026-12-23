@@ -80,6 +80,11 @@ output "geokode_index_url" {
   value       = local.geokode_index_url
 }
 
+output "reference_data_url" {
+  description = "S3 prefix that holds one folder of routing and tool data per version"
+  value       = local.reference_data_url
+}
+
 # ─── ECS ──────────────────────────────────────────────────────────────────────
 
 output "ecs_cluster" {

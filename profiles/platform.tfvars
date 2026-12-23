@@ -33,7 +33,8 @@ enable_jupyter          = true
 enable_viewtopia        = true
 enable_platform_proxy   = true
 
-geokode_index_version = "planet-260914-v2"
+geokode_index_version  = "planet-260914-v2"
+reference_data_version = "toronto-261222"
 
 # ── Database ─────────────────────────────────────────────────────
 enable_database = true
@@ -88,7 +89,7 @@ service_overrides = {
   # Itinera builds and queries routing graphs
   itinera = {
     cpu    = 512
-    memory = 1024
+    memory = 2048
   }
 }
 

@@ -154,7 +154,6 @@ locals {
 
   persistent_access_points = merge(
     var.enable_tiletopia ? { tiletopia = { path = "/tiletopia", uid = 1000, gid = 1000 } } : {},
-    var.enable_itinera ? { spatial-data = { path = "/spatial-data", uid = 1000, gid = 1000 } } : {},
     var.enable_interiora ? { interiora = { path = "/interiora", uid = 1000, gid = 1000 } } : {},
     var.enable_geoplumb ? { geoplumb-cache = { path = "/geoplumb-cache", uid = 1000, gid = 1000 } } : {},
     var.enable_sibyl ? { sibyl = { path = "/sibyl", uid = 1000, gid = 1000 } } : {},
@@ -164,7 +163,6 @@ locals {
       geolang-live-data = { path = "/geolang/live-data", uid = 1000, gid = 1000 }
     } : {},
     var.enable_geolang || var.enable_geolang_executor ? { geolang-natural-earth = { path = "/geolang/natural-earth", uid = 1000, gid = 1000 } } : {},
-    var.enable_geolang_executor ? { geolang-population = { path = "/geolang/population", uid = 1000, gid = 1000 } } : {},
     var.enable_geolang ? { geolang-cache = { path = "/geolang/cache", uid = 1000, gid = 1000 } } : {},
     var.enable_fenestra ? { fenestra-coverages = { path = "/fenestra-coverages", uid = 1000, gid = 1000 } } : {},
     var.enable_jupyter ? { jupyter-work = { path = "/jupyter-work", uid = 1000, gid = 100 } } : {},
@@ -186,11 +184,17 @@ locals {
   ]
 
   geokode_index_url         = var.enable_s3_tiles ? "s3://${aws_s3_bucket.tiles[0].id}/geokode-index" : null
-  geokode_index_copy_image  = "public.ecr.aws/aws-cli/aws-cli:2.37.1"
   geokode_index_directory   = "/index"
   geokode_index_volume_name = "geokode-index"
   # the planet index is about 6.5 GB
   geokode_ephemeral_storage_gib = 30
+
+  reference_data_url         = var.enable_s3_tiles ? "s3://${aws_s3_bucket.tiles[0].id}/reference-data" : null
+  reference_data_version_url = var.reference_data_version != "" ? "${local.reference_data_url}/${var.reference_data_version}" : null
+  # geolang's directory names under /app/geolang, and the folder names under geolang/ in the bucket
+  geolang_reference_directories = ["osm", "population"]
+
+  s3_copy_image = "public.ecr.aws/aws-cli/aws-cli:2.37.1"
 }
 
 # services start with desired_count > 0 as soon as runtime_secrets_ready flips, so a
@@ -372,10 +376,9 @@ module "ecs" {
         ]
         ephemeral_storage_gib = local.geokode_ephemeral_storage_gib
         init_container = {
-          image          = local.geokode_index_copy_image
-          command        = ["s3", "sync", "${local.geokode_index_url}/${var.geokode_index_version}/", "${local.geokode_index_directory}/", "--region", var.aws_region, "--only-show-errors"]
-          volume         = local.geokode_index_volume_name
-          container_path = local.geokode_index_directory
+          image   = local.s3_copy_image
+          command = ["s3", "sync", "${local.geokode_index_url}/${var.geokode_index_version}/", "${local.geokode_index_directory}/", "--region", var.aws_region, "--only-show-errors"]
+          volumes = { (local.geokode_index_volume_name) = local.geokode_index_directory }
         }
         mount_points = [
           { source_volume = local.geokode_index_volume_name, container_path = local.geokode_index_directory, read_only = true },
@@ -396,10 +399,15 @@ module "ecs" {
         environment = [
           { name = "RUST_LOG", value = "info,itinera=debug" },
         ]
-        efs_volumes = var.enable_efs ? { spatial-data = local.efs_volumes["spatial-data"] } : {}
-        mount_points = var.enable_efs ? [
-          { source_volume = "spatial-data", container_path = "/data" },
-        ] : []
+        init_container = {
+          image   = local.s3_copy_image
+          command = ["s3", "sync", "${local.reference_data_version_url}/itinera/", "/data/", "--region", var.aws_region, "--only-show-errors"]
+          volumes = { itinera-data = "/data" }
+        }
+        # itinera's entrypoint changes the owner of /data, so the mount is writable
+        mount_points = [
+          { source_volume = "itinera-data", container_path = "/data" },
+        ]
       }
     } : {},
 
@@ -612,15 +620,24 @@ module "ecs" {
           geolang-user-data     = local.efs_volumes["geolang-user-data"]
           geolang-live-data     = local.efs_volumes["geolang-live-data"]
           geolang-natural-earth = local.efs_volumes["geolang-natural-earth"]
-          geolang-population    = local.efs_volumes["geolang-population"]
         } : {}
-        mount_points = var.enable_efs ? [
+        init_container = var.reference_data_version != "" ? {
+          image   = local.s3_copy_image
+          command = ["s3", "sync", "${local.reference_data_version_url}/geolang/", "/reference/", "--region", var.aws_region, "--only-show-errors"]
+          volumes = { for name in local.geolang_reference_directories : "geolang-${name}" => "/reference/${name}" }
+        } : null
+        s3_read_prefix = var.reference_data_version != "" ? {
+          bucket = aws_s3_bucket.tiles[0].id
+          prefix = "reference-data/${var.reference_data_version}/geolang/"
+        } : null
+        mount_points = concat(var.enable_efs ? [
           { source_volume = "geolang-outputs", container_path = "/app/geolang/outputs" },
           { source_volume = "geolang-user-data", container_path = "/app/geolang/user_data" },
           { source_volume = "geolang-live-data", container_path = "/app/geolang/live_data" },
           { source_volume = "geolang-natural-earth", container_path = "/app/geolang/natural_earth", read_only = true },
-          { source_volume = "geolang-population", container_path = "/app/geolang/population", read_only = true },
-        ] : []
+          ] : [], var.reference_data_version != "" ? [
+          for name in local.geolang_reference_directories : { source_volume = "geolang-${name}", container_path = "/app/geolang/${name}", read_only = true }
+        ] : [])
       }
     } : {},
 
