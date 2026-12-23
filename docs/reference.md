@@ -356,9 +356,9 @@ The flag needs `enable_cdn`, `enable_geolang`, and `nightly_scale_down`.
 
 ### Waking the stack
 
-1. The start button copies the prompt to the clipboard and sends a POST to the `geolang-prod-demo-wake` function URL.
+1. The start button sends a POST to the `geolang-prod-demo-wake` function URL.
 2. The function adds one data point to the `DemoActivity` metric in the `GeoLang/geolang-prod` namespace, then sets every service to the desired count Terraform gives it. That is the same `ecs:UpdateService` call `platform-scale.sh up` makes.
-3. The page requests `/health`, `/agent/health`, and `/` every ten seconds. When all three answer 200 it opens the viewer. The start takes two to three minutes and the page gives up after ten.
+3. The page requests `/health`, `/agent/health`, and `/` every ten seconds. When all three answer 200 it opens the viewer at `/?prompt=...`, which puts the page's prompt in the chat box. The visitor signs in and sends it. The start takes two to three minutes and the page gives up after ten.
 
 While the preview is paused the button starts nothing. The function sets every service to 0, and after ten minutes the page shows "The demo did not come up within ten minutes. Try again later."
 

@@ -7,7 +7,8 @@ const POLL_LIMIT_MILLISECONDS = 10 * 60 * 1000
 const startButton = document.getElementById("start")
 const statusLine = document.getElementById("status")
 const viewerLink = document.getElementById("viewer-link")
-const promptField = document.getElementById("prompt")
+const demoPrompt = document.getElementById("prompt").value
+const viewerUrlWithPrompt = `${VIEWER_URL}?${new URLSearchParams({ prompt: demoPrompt })}`
 
 function formatHour(hour) {
   return `${String(hour).padStart(2, "0")}:00`
@@ -21,26 +22,18 @@ async function stackIsReady() {
 }
 
 function showViewerLink() {
+  viewerLink.href = viewerUrlWithPrompt
   viewerLink.hidden = false
   startButton.hidden = true
 }
 
-async function copyPrompt() {
-  try {
-    await navigator.clipboard.writeText(promptField.value)
-    return "The prompt is on your clipboard."
-  } catch {
-    return "Copy the prompt above before you go."
-  }
-}
-
-async function pollUntilReady(clipboardNote) {
+async function pollUntilReady() {
   const deadline = Date.now() + POLL_LIMIT_MILLISECONDS
   while (Date.now() < deadline) {
     if (await stackIsReady()) {
-      statusLine.textContent = `The demo is up. ${clipboardNote} Sign in, then paste it into the chat panel.`
+      statusLine.textContent = "The demo is up. Sign in, then send the prompt in the chat box."
       showViewerLink()
-      window.location.assign(VIEWER_URL)
+      window.location.assign(viewerUrlWithPrompt)
       return
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MILLISECONDS))
@@ -51,7 +44,6 @@ async function pollUntilReady(clipboardNote) {
 
 async function startDemo(config) {
   startButton.disabled = true
-  const clipboardNote = await copyPrompt()
   statusLine.textContent = "Starting the servers. This takes two to three minutes."
   const response = await fetch(config.wakeUrl, { method: "POST" })
   if (!response.ok) {
@@ -59,7 +51,7 @@ async function startDemo(config) {
     startButton.disabled = false
     return
   }
-  await pollUntilReady(clipboardNote)
+  await pollUntilReady()
 }
 
 async function main() {
@@ -69,7 +61,7 @@ async function main() {
     `Outside those hours the start button wakes them, and they stop again after ${config.idleMinutes} minutes with no chat.`
 
   if (await stackIsReady()) {
-    statusLine.textContent = "The demo is running. Copy the prompt, open the viewer, sign in, and paste it into the chat panel."
+    statusLine.textContent = "The demo is running. Open the viewer, sign in, then send the prompt in the chat box."
     showViewerLink()
     return
   }
