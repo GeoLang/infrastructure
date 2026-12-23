@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-22: geodukt mounts the `geolang-natural-earth` access point read-only and starts with `--shared-source-root natural_earth`, so a chat workflow reads those files without a copy or a second approval. The preview pins geodukt v0.4.0, the first version with the flag.
 - 2026-12-22: the demo landing page opens the viewer with its prompt in the chat box instead of copying it to the clipboard. The prompt ranks three Toronto neighbourhoods as cafe sites. It needs a viewtopia image that reads `?prompt=`, which v0.4.0 does not.
 - 2026-12-22: the preview runs Itinera, for drive time and transit in Toronto. Itinera and the GeoLang executor copy a routing graph, timetables, an OSM extract and population data from `reference-data/<reference_data_version>/` in the tiles bucket at start, published with `scripts/publish-reference-data.sh`. The `spatial-data` and `geolang-population` EFS access points are gone.
 - 2026-12-22: the preview pins ptolemy v0.4.0, tiletopia v0.6.0, agora v0.2.0, sibyl v0.3.0, geodukt v0.3.0, geolang v0.3.0 and itinera v0.4.0, and `image_tag` v0.1.8, which has to be published first. Geokode stays on v0.4.0, because later versions do not read the published index.
