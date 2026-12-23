@@ -378,7 +378,7 @@ The proxy preserves or strips paths according to the current platform compose co
 - `/tiles/*` to TileTopia as `/api/*`
 - `/martin/*` to TileTopia with the path preserved, for vector tile archives
 - `/ogc/*` to Fenestra with `/ogc` removed
-- `/api/delivery/*`, `/api/route`, `/api/isochrone`, and `/api/network/*` to Itinera with `/api` removed
+- `/api/delivery/*`, `/api/route`, `/api/isochrone`, `/api/network/*`, and `/api/transit/*` to Itinera with `/api` removed
 - `/api/pipeline/runs*` to geodukt as `/runs*`
 - `/api/indoor/*` to Interiora with the full prefix removed
 - `/agora/*` to Agora with `/agora` removed
@@ -395,7 +395,7 @@ The proxy preserves or strips paths according to the current platform compose co
 
 Every service route is gated on an `ENABLE_*` environment variable that Terraform sets from the profile's service toggles. A profile that leaves a service out answers 501 on that service's paths instead of proxying to a Cloud Map name that does not resolve. The gates default to closed, so the proxy serves a route only when the deployment names the service.
 
-Paths under `/api` need one more step, because Ptolemy's `/api/*` catch-all would otherwise take them and answer 404. After the per-service handles, the proxy matches the Geokode, Interiora, Itinera, geodukt, and TileTopia `/api` paths again and returns 501 for any of them a closed gate left unhandled. On the preview that covers `/api/indoor/*`, `/api/delivery/*`, `/api/route*`, `/api/isochrone*`, and `/api/network/*`. `/api/v1/auth/*` is left out of that second match on purpose. It goes to TileTopia when TileTopia runs and falls through to Ptolemy when it does not, since Ptolemy serves the platform's auth routes itself.
+Paths under `/api` need one more step, because Ptolemy's `/api/*` catch-all would otherwise take them and answer 404. After the per-service handles, the proxy matches the Geokode, Interiora, Itinera, geodukt, and TileTopia `/api` paths again and returns 501 for any of them a closed gate left unhandled. On the preview that covers `/api/indoor/*`, `/api/delivery/*`, `/api/route*`, `/api/isochrone*`, `/api/network/*`, and `/api/transit/*`. `/api/v1/auth/*` is left out of that second match on purpose. It goes to TileTopia when TileTopia runs and falls through to Ptolemy when it does not, since Ptolemy serves the platform's auth routes itself.
 
 The minimal profile runs TileTopia, GeoLang API, ViewTopia, and the proxy, so its Collecta, speech, Fenestra, Agora, geoplumb, Jupyter, Geokode, Itinera, Interiora, geodukt, and Ptolemy paths all return 501. Its `/martin/*` paths reach TileTopia along with the rest of its tile paths. When Ptolemy runs and TileTopia does not, TileTopia's assets, terrain, catalog, and realtime paths answer 501. `/api/v1/catalog/search` answers 501 when Ptolemy does not run.
 

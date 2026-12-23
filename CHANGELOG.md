@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-22: the platform proxy sends `/api/transit/*` to Itinera, or answers 501 when Itinera is off. Ptolemy answered these paths with a 404. The proxy image has to be published again.
 - 2026-12-22: the platform proxy sends `/api/v1/catalog/search` to Ptolemy, where it went to TileTopia, which does not have the viewer's dataset search. The other `/api/v1/catalog` paths still go to TileTopia. The `/api/v1/portal/*` paths are gone, as TileTopia no longer serves them. The proxy image has to be published again.
 - 2026-12-22: CloudFront no longer has its own behaviors for `/tiles/v1/assets/*/tileset.json` and `/tiles/v1/assets/*/tiles/*`. They dropped the query string and the `Authorization` header, and TileTopia now needs `tile_key` or a token for a private asset. These paths use the default behavior, which forwards both and caches nothing.
 - 2026-12-17: the GeoLang executor mounts a `geolang-population` access point read-only at `/app/geolang/population`, where geolang reads the shared GHS-POP raster `ghsl_pop.tif`. The raster has to be staged there, see the EFS section of `docs/reference.md`.

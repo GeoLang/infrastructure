@@ -106,7 +106,7 @@
 
 		@itinera {
 			expression {$ENABLE_ITINERA:false}
-			path /api/route /api/route/* /api/isochrone /api/isochrone/* /api/network/*
+			path /api/route /api/route/* /api/isochrone /api/isochrone/* /api/network/* /api/transit/*
 		}
 		handle @itinera {
 			uri strip_prefix /api
@@ -176,7 +176,7 @@
 		}
 
 		# ptolemy's /api/* catch-all below answers 404 for a path whose own service is off
-		@api_undeployed path /api/geocode/* /api/indoor/* /api/delivery/* /api/route /api/route/* /api/isochrone /api/isochrone/* /api/network/* /api/pipeline/runs /api/pipeline/runs/* /api/v1/realtime/* /api/v1/assets /api/v1/assets/* /api/v1/terrain/* /api/v1/catalog /api/v1/catalog/*
+		@api_undeployed path /api/geocode/* /api/indoor/* /api/delivery/* /api/route /api/route/* /api/isochrone /api/isochrone/* /api/network/* /api/transit/* /api/pipeline/runs /api/pipeline/runs/* /api/v1/realtime/* /api/v1/assets /api/v1/assets/* /api/v1/terrain/* /api/v1/catalog /api/v1/catalog/*
 		handle @api_undeployed {
 			error "this deployment does not run the service that serves this path" 501
 		}
