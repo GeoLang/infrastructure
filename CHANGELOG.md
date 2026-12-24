@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-23: the platform proxy no longer sends `/api/v1/auth/oidc/*` to Ptolemy, whose single sign-on is deleted.
 - 2026-12-23: the database secret refresh Lambda no longer has a path that writes the master credential into a service's URL secret. No target used it.
 - 2026-12-22: geodukt mounts the `geolang-natural-earth` access point read-only and starts with `--shared-source-root natural_earth`, so a chat workflow reads those files without a copy or a second approval. The preview pins geodukt v0.4.0, the first version with the flag.
 - 2026-12-22: the demo landing page opens the viewer with its prompt in the chat box instead of copying it to the clipboard. The prompt ranks three Toronto neighbourhoods as cafe sites. It needs a viewtopia image that reads `?prompt=`, which v0.4.0 does not.

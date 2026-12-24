@@ -82,7 +82,6 @@ start_proxy true true true
 assert_route '/api/v1/catalog/search?q=toronto' ptolemy
 assert_route /api/v1/catalog tiletopia
 assert_route /api/v1/catalog/osm-buildings tiletopia
-assert_route /api/v1/auth/oidc/login ptolemy
 assert_route /api/v1/auth/login tiletopia
 assert_route /api/v1/assets tiletopia
 assert_route /api/v1/datasets ptolemy

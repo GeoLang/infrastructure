@@ -402,7 +402,7 @@ The proxy preserves or strips paths according to the current platform compose co
 - `/agora/*` to Agora with `/agora` removed
 - `/plumb/*` to geoplumb with `/plumb` removed
 - `/api/geocode/*` to Geokode with the prefix removed
-- `/api/v1/auth/oidc/*`, `/api/v1/catalog/search`, and remaining `/api/*` to Ptolemy
+- `/api/v1/catalog/search` and remaining `/api/*` to Ptolemy
 - TileTopia auth, assets, terrain, and other catalog paths to TileTopia
 - `/v1/assets*` and `/tiletopia_ion_uploads/*` to TileTopia with the path preserved, for Ion clients and Ion uploads
 - `/jupyter/*` to Jupyter with the path preserved

@@ -160,7 +160,7 @@
 
 		@ptolemy_under_tiletopia_prefix {
 			expression {$ENABLE_PTOLEMY:false}
-			path /api/v1/auth/oidc/* /api/v1/catalog/search
+			path /api/v1/catalog/search
 		}
 		handle @ptolemy_under_tiletopia_prefix {
 			reverse_proxy ptolemy.{$SERVICE_DISCOVERY_NAMESPACE}:3000
