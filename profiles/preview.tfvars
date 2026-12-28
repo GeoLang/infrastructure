@@ -96,7 +96,7 @@ llm_models   = "openai.gpt-oss-120b,qwen.qwen3-235b-a22b-2507"
 # USD per million tokens from the us-east-1 price list, 2026-09-23
 llm_monthly_spend_limit_usd = 50
 llm_model_prices            = "openai.gpt-oss-120b=0.15/0.60,qwen.qwen3-235b-a22b-2507=0.22/0.88"
-monthly_spend_budget_usd    = 100
+monthly_spend_budget_usd    = 150
 bedrock_api_key_user        = "geolang-sibyl-bedrock"
 
 # ── Rate limits at CloudFront ────────────────────────────────────

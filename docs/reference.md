@@ -202,7 +202,7 @@ That key is a long-term Bedrock credential on the IAM user `geolang-sibyl-bedroc
 
 ### Monthly spend cap
 
-Two limits hold the preview to 100 USD a month. `llm_monthly_spend_limit_usd` and `llm_model_prices` become `SIBYL_MONTHLY_SPEND_LIMIT_USD` and `SIBYL_MODEL_PRICES`, and Sibyl refuses model calls once that many dollars are spent in a UTC month. The preview sets 50, and every model in `llm_models` needs a price. Take prices from the AWS price list:
+Two limits hold the preview to 150 USD a month. `llm_monthly_spend_limit_usd` and `llm_model_prices` become `SIBYL_MONTHLY_SPEND_LIMIT_USD` and `SIBYL_MODEL_PRICES`, and Sibyl refuses model calls once that many dollars are spent in a UTC month. The preview sets 50, and every model in `llm_models` needs a price. Take prices from the AWS price list:
 
 ```bash
 aws pricing get-products --region us-east-1 --service-code AmazonBedrock --filters Type=TERM_MATCH,Field=regionCode,Value=us-east-1 --profile geolang
