@@ -396,7 +396,7 @@ The proxy preserves or strips paths according to the current platform compose co
 - `/tiles/*` to TileTopia as `/api/*`
 - `/martin/*` to TileTopia with the path preserved, for vector tile archives
 - `/ogc/*` to Fenestra with `/ogc` removed
-- `/api/delivery/*`, `/api/route`, `/api/isochrone`, `/api/network/*`, and `/api/transit/*` to Itinera with `/api` removed
+- `/api/delivery/*`, `/api/route`, `/api/match`, `/api/isochrone`, `/api/network/*`, and `/api/transit/*` to Itinera with `/api` removed
 - `/api/pipeline/runs*` to geodukt as `/runs*`
 - `/api/indoor/*` to Interiora with the full prefix removed
 - `/agora/*` to Agora with `/agora` removed
@@ -404,7 +404,7 @@ The proxy preserves or strips paths according to the current platform compose co
 - `/api/geocode/*` to Geokode with the prefix removed
 - `/api/v1/catalog/search` and remaining `/api/*` to Ptolemy
 - TileTopia auth, assets, terrain, and other catalog paths to TileTopia
-- `/v1/assets*` and `/tiletopia_ion_uploads/*` to TileTopia with the path preserved, for Ion clients and Ion uploads
+- `/v1/assets*`, `/v1/archives*`, `/v2/tokens*` and `/tiletopia_ion_uploads/*` to TileTopia with the path preserved, for Ion clients and Ion uploads
 - `/jupyter/*` to Jupyter with the path preserved
 - `/collecta`, `/collecta/*`, `/speech`, and `/speech/*` to the undeployed-service 501 response. The Caddyfile has aavaaz handles for `/speech/*` behind `ENABLE_AAVAAZ`, which Terraform never sets.
 - `/health` to the proxy's own `ok`, which is what the load balancer target group checks

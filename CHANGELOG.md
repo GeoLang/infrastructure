@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-28: the platform proxy sends `/v1/archives*` and `/v2/tokens*` to TileTopia and `/api/match` to Itinera, or answers 501 when the service is off. ViewTopia answered the first two and Ptolemy the third. The proxy image has to be published again.
 - 2026-12-23: the platform proxy no longer sends `/api/v1/auth/oidc/*` to Ptolemy, whose single sign-on is deleted.
 - 2026-12-23: the database secret refresh Lambda no longer has a path that writes the master credential into a service's URL secret. No target used it.
 - 2026-12-22: geodukt mounts the `geolang-natural-earth` access point read-only and starts with `--shared-source-root natural_earth`, so a chat workflow reads those files without a copy or a second approval. The preview pins geodukt v0.4.0, the first version with the flag.

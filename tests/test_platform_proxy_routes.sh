@@ -87,6 +87,11 @@ assert_route /api/v1/assets tiletopia
 assert_route /api/v1/datasets ptolemy
 assert_route '/api/transit/plan?from=43.6,-79.3' itinera '/transit/plan?from=43.6,-79.3'
 assert_route /api/transit/feeds itinera /transit/feeds
+assert_route /api/match itinera /match
+assert_route /tiles/v1/scenes tiletopia /api/v1/scenes
+assert_route /v1/archives tiletopia
+assert_route /v1/archives/7/download tiletopia
+assert_route /v2/tokens/default tiletopia
 
 start_proxy false true false
 assert_route '/api/v1/catalog/search?q=toronto' 501
@@ -97,5 +102,8 @@ assert_route '/api/v1/catalog/search?q=toronto' ptolemy
 assert_route /api/v1/catalog 501
 assert_route /api/v1/catalog/osm-buildings 501
 assert_route /api/transit/feeds 501
+assert_route /api/match 501
+assert_route /v1/archives 501
+assert_route /v2/tokens 501
 
 echo 'platform proxy route tests passed'
