@@ -331,7 +331,7 @@ The preview is paused. `profiles/preview.tfvars` sets `service_defaults.desired_
 1. With the services still at 0, run the F17 and F18 rollout under Demo hardening in `viewtopia/DESIGN_TODO.md` as far as its master password rotation. The rollout moves Ptolemy to its `ptolemy_app` role. Then do the open item in the same file that rotates `PLATFORM_JWT_SECRET` and the provider keys.
 2. Set `service_defaults.desired_count = 1` in `profiles/preview.tfvars`.
 3. Between 08:00 and 23:00 Toronto time, review `terraform plan -var-file=profiles/preview.tfvars`, then apply it. Every service starts during the apply. Outside those hours the idle scale-down stops a stack with no chat activity.
-4. Run the last check of the rollout: create a Ptolemy topology with `POST /api/v1/datasets/{id}/topologies`, and do an upload. The Data API `DO` block and the 13 extensions in that rollout item stay unverified until this check passes.
+4. Run the last check of the rollout: create a Ptolemy dataset with `POST /api/v1/datasets`, and do an upload. The Data API `DO` block and the 13 extensions in that rollout item stay unverified until this check passes.
 
 Once the services are running, the cost of an idle stack is the load balancer, the CloudFront distribution, EFS, and whatever the tasks use. `scripts/platform-scale.sh` sets every service on the cluster to a desired count of 0 or 1 without a Terraform run:
 
