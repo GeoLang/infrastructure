@@ -68,7 +68,7 @@ service_overrides = {
     cpu    = 512
     memory = 1024
   }
-  # GeoLang runs Python + QGIS + AI inference
+  # GeoLang runs Python and AI inference
   geolang-api = {
     cpu    = 1024
     memory = 2048

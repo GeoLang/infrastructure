@@ -608,8 +608,6 @@ module "ecs" {
             { name = "TILETOPIA_URL", value = "http://tiletopia.${local.sd_suffix}:3000" },
             { name = "ITINERA_URL", value = "http://itinera.${local.sd_suffix}:3000" },
             { name = "GEODUKT_URL", value = "http://geodukt.${local.sd_suffix}:8100" },
-            { name = "QT_QPA_PLATFORM", value = "offscreen" },
-            { name = "QGIS_PREFIX_PATH", value = "/usr" },
             { name = "HOME", value = "/tmp" },
           ],
           var.enable_geokode ? [{ name = "GEOKODE_URL", value = "http://geokode.${local.sd_suffix}:3000" }] : [],

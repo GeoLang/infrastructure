@@ -53,7 +53,7 @@ service_defaults = {
   desired_count = 1
 }
 
-# GeoLang (Python + QGIS) needs more memory
+# GeoLang (Python) needs more memory
 service_overrides = {
   geolang-api = {
     cpu    = 512
