@@ -1,5 +1,6 @@
 # Changelog
 
+- 2027-01-02: `enable_map_files` serves the indoor map and places files of ViewTopia from a private S3 bucket through a CloudFront distribution of their own, also while the platform is paused. The preview turns it on.
 - 2026-12-28: the platform proxy sends `/v1/archives*` and `/v2/tokens*` to TileTopia and `/api/match` to Itinera, or answers 501 when the service is off. ViewTopia answered the first two and Ptolemy the third. The proxy image has to be published again.
 - 2026-12-23: the platform proxy no longer sends `/api/v1/auth/oidc/*` to Ptolemy, whose single sign-on is deleted.
 - 2026-12-23: the database secret refresh Lambda no longer has a path that writes the master credential into a service's URL secret. No target used it.

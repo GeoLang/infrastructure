@@ -189,6 +189,12 @@ variable "enable_demo_landing_page" {
   }
 }
 
+variable "enable_map_files" {
+  description = "Serve the FlatGeobuf files of indoor maps and places from a private S3 bucket through a CloudFront distribution of their own"
+  type        = bool
+  default     = false
+}
+
 variable "allow_cleartext_origin" {
   description = "Let CloudFront reach the load balancer over plain HTTP when no domain is configured"
   type        = bool

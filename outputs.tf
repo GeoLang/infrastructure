@@ -152,6 +152,18 @@ output "vpc_flow_log_group" {
   value       = var.enable_security ? module.security[0].flow_log_group : "Security module disabled"
 }
 
+# ─── Map files ───────────────────────────────────────────────────────────────
+
+output "map_files_bucket" {
+  description = "S3 bucket of the indoor map and places files"
+  value       = var.enable_map_files ? aws_s3_bucket.map_files[0].id : "Map files disabled"
+}
+
+output "map_files_url" {
+  description = "Address the viewer reads the indoor map and places files from"
+  value       = var.enable_map_files ? "https://${aws_cloudfront_distribution.map_files[0].domain_name}" : "Map files disabled"
+}
+
 # ─── Backup ──────────────────────────────────────────────────────────────────
 
 output "backup_vault_name" {

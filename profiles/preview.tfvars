@@ -68,6 +68,7 @@ nightly_scale_down = {
 }
 
 enable_demo_landing_page = true
+enable_map_files         = true
 
 # Populate secrets and push the two ECR images before changing this to true.
 runtime_secrets_ready = true

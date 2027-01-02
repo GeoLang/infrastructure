@@ -346,6 +346,24 @@ It reads the cluster name from `terraform output -raw ecs_cluster`, lists the cl
 
 A second schedule per service does the up half at `morning_scale_up_hour` in the same timezone, 08:00 by default, so a resumed preview runs from 08:00 to 23:00 Toronto time. It sets the desired count Terraform gives the service, which is 0 while `runtime_secrets_ready` is false or `service_defaults.desired_count` is 0. The morning schedule also undoes a manual scale-down, so keeping the stack stopped through an absence takes the pause above: `service_defaults.desired_count = 0` and an apply.
 
+## Map files
+
+`enable_map_files` serves the FlatGeobuf files that ViewTopia reads for indoor maps and places, `VITE_INDOOR_FILE_URL` and `VITE_PLACES_FILE_URL`. They are in a private S3 bucket, `geolang-map-files-prod`, behind a CloudFront distribution without a firewall. It answers range requests from every website, and it does not depend on the ECS services.
+
+Make the files with `interiora-osm`, then upload each under a new name with its month, because CloudFront and browsers keep a name for a year:
+
+```bash
+aws s3 cp places.fgb "s3://$(terraform output -raw map_files_bucket)/places-2027-01.fgb" \
+  --cache-control 'public, max-age=31536000, immutable' --content-type application/octet-stream --profile geolang
+```
+
+The address is `terraform output -raw map_files_url` and the name. To create only these resources on a paused stack:
+
+```bash
+terraform apply -var-file=profiles/preview.tfvars -target=aws_s3_bucket_policy.map_files \
+  -target=aws_s3_bucket_cors_configuration.map_files
+```
+
 ## Demo landing page
 
 `enable_demo_landing_page` serves a static page at `/try/` on the CloudFront hostname, so it answers while every task is stopped. The preview turns it on, and `terraform output demo_landing_page_url` prints the address. The path is `/try` because viewtopia already serves files under `/demo`.
